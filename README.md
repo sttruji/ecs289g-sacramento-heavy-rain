@@ -8,6 +8,8 @@ last 24 hours"), and compare them with NOAA's operational HRRR forecast model.
 
 `main` holds the shared baseline pipeline. Extended work is on the branches listed under [Branches](#branches).
 
+**Report results** come from the v2 pipeline on the `Sarvesh` branch ([V2 README](https://github.com/sttruji/ecs289g-sacramento-heavy-rain/blob/Sarvesh/README_V2.md)), with figures from `willian/meteorology-analysis`.
+
 ## Run it
 
 [QUICKSTART.md](QUICKSTART.md) has the minimal commands from data download to test scores. The full pipeline:
