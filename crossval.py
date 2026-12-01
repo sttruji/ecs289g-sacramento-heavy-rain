@@ -1,42 +1,17 @@
 """
-Cross-validated model scores over the train + val winters. The test winters are never used.
+Leave-one-winter-out cross-validation over the train + val winters (test is never used).
 
-Why: the original pipeline picks hyperparameters, tunes the heavy-rain cutoff and
-early-stops the neural models on 7 validation winters (31 heavy days), so model
-rankings there are mostly noise. Here every train/val winter takes a turn as the
-held-out winter (leave-one-winter-out): the model is fit on all the other
-winters and predicts the held-out one. Pooling those out-of-fold predictions
-scores each model on every train+val day (~175 heavy days) instead of 31.
+Each winter is held out in turn and the pooled out-of-fold probabilities are scored
+by AP (main metric), Brier, ROC-AUC and best-cutoff CSI, with 90% winter-bootstrap CIs.
+Neural models early-stop on the last INNER_VAL_WINTERS training winters of each fold
+and are averaged over --seeds.
 
-Metrics on the pooled out-of-fold predictions:
-    ap          average precision (area under the precision-recall curve): main
-                ranking metric, threshold-free and suited to rare events
-    brier       mean squared error of the probability (lower is better)
-    roc_auc     area under the ROC curve
-    csi_best    CSI at the single cutoff that maximizes it on the pooled
-                predictions (slightly optimistic, but the same rule for every
-                model, so fair for comparing them)
-    *_ci90      90% interval from a bootstrap that resamples whole winters
-Persistence has no probability, so it gets CSI only.
-
-Neural models: early stopping uses the INNER_VAL_WINTERS most recent training
-winters of each fold (never the held-out winter), and scores are averaged over
---seeds random seeds (each seed's predictions are averaged before scoring).
-
-Writes results/cv/summary.csv and results/cv/oof.csv (out-of-fold
-probabilities, one column per model, useful for case studies).
-
-CV grid search (--grid): each model in CV_GRIDS tries every combination, scored
-the same way; the highest pooled AP wins. Writes results/cv/grid_<tag>.csv and
-results/cv/selected.json (settings, CV scores, the best-CSI cutoff from the
-pooled out-of-fold predictions and, for neural models, the median early-stopping
-epoch), which `train.py --cv` uses to train the final models on all train+val winters.
+--grid searches CV_GRIDS by AP and writes results/cv/selected.json for `train.py --cv`.
 
 Usage:
     python crossval.py
-    python crossval.py --grid                # ~45 min
+    python crossval.py --grid
     python crossval.py --models logistic_regression xgboost gru --seeds 5
-    python crossval.py --folds 10          # 10 contiguous blocks of winters instead
 """
 
 import argparse
@@ -62,7 +37,6 @@ SEED = 42
 DEFAULT_MODELS = ["climatology", "logistic_regression", "xgboost", "gru"]
 SELECTED_PATH = OUT_DIR / "selected.json"
 
-# CV hyperparameter grids (constructor arguments). Neural models pick epochs by early stopping.
 CV_GRIDS = {
     "logistic_regression": {"C": [0.001, 0.01, 0.1, 1.0, 10.0], "lags": [1, 2, 3, 5]},
     "xgboost": {"max_depth": [2, 3, 5], "learning_rate": [0.03, 0.1], "n_estimators": [100, 300], "lags": [1, 3]},
@@ -81,13 +55,7 @@ def winter_folds(winters, k: int | None = None) -> list[list[int]]:
 
 def oof_proba(make_model, df: pd.DataFrame, folds: list[list[int]], predict_on: pd.DataFrame | None = None,
               epochs: list | None = None) -> pd.Series:
-    """Out-of-fold heavy-rain probabilities.
-
-    df is the training table (its own features and heavy_rain labels).
-    predict_on, if given, is the table whose rows are predicted for each held-out
-    winter (defaults to df); it lets two data versions be scored on the same days.
-    epochs, if given, collects each neural fold's early-stopping epoch.
-    """
+    """Out-of-fold probabilities for predict_on (default df); epochs collects early-stopping epochs."""
     predict_on = df if predict_on is None else predict_on
     out = pd.Series(np.nan, index=predict_on.index)
     for held in folds:
@@ -124,7 +92,7 @@ def oof_seeds(make_model, df, folds, seeds: int, predict_on=None, epochs: list |
 
 
 def best_csi(y: pd.Series, p: pd.Series) -> tuple[float, float]:
-    """Highest CSI over cutoffs halfway between neighbouring probabilities, and that cutoff."""
+    """Best CSI over all cutoffs, and that cutoff."""
     values = np.unique(p)
     candidates = np.append(values[0] - 1e-9, (values[:-1] + values[1:]) / 2)
     yb = y.to_numpy().astype(bool)
@@ -155,7 +123,7 @@ def bootstrap(winters: pd.Series, metric, n: int = N_BOOT) -> tuple[float, float
 
 
 def summarize(y: pd.Series, winters: pd.Series, p: pd.Series, reference: pd.Series | None = None) -> dict:
-    """Scores, their winter-bootstrap intervals, and the AP difference vs reference probabilities."""
+    """Scores with winter-bootstrap CIs, plus the AP difference vs reference if given."""
     yv, pv = y.to_numpy().astype(int), p.to_numpy()
     ap = lambda i, q: average_precision_score(yv[i], q[i]) if yv[i].any() else np.nan
     s = scores(y, p)
@@ -239,16 +207,13 @@ def main() -> None:
     rows = [{"model": "persistence", "days": int(has.sum()), "csi_best": round(p_csi, 4)}]
     print(f"  {'persistence':22s} CSI {p_csi:.3f}")
 
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
     oof = pd.DataFrame({"winter": winters, HEAVY: y})
     for tag in args.models:
         start = time.perf_counter()
         p = oof_seeds(MODELS[tag], df, folds, args.seeds)
         s = summarize(y, winters, p)
         oof[tag] = p.round(5)
-        rows.append({"model": tag, "days": len(df), **{k: (round(v, 4) if isinstance(v, float) else
-                                                         [round(x, 4) for x in v] if isinstance(v, tuple) else v)
-                                                      for k, v in s.items()},
+        rows.append({"model": tag, "days": len(df), **{k: clean(v) for k, v in s.items()},
                      "seconds": round(time.perf_counter() - start, 1)})
         print(f"  {tag:22s} AP {s['ap']:.3f} {fmt_ci(s['ap_ci90'])}  Brier {s['brier']:.4f}  ROC-AUC {s['roc_auc']:.3f}  "
               f"CSI {s['csi_best']:.3f} {fmt_ci(s['csi_best_ci90'])}  ({time.perf_counter() - start:.0f}s)")

@@ -1,29 +1,18 @@
 """
-Is the v2 data better? A like-for-like comparison of the data versions.
+Ablation of the v2 data changes, scored like-for-like with leave-one-winter-out CV.
 
-Each step adds one change from README_Sarvesh.md:
-    A  main               main's committed table: Dec-Feb, hourly rain, daily features
-    B  + Nov-Mar          Nov-Mar season (and v2's per-variable missing-data rule), hourly rain
-    C  + GHCN-Daily       official daily rain totals as rain and target
-    D  + late-evening     last-6-hour features (the full v2 table)
+    A  main               Dec-Feb, hourly rain, daily features
+    B  + Nov-Mar          Nov-Mar season, hourly rain
+    C  + GHCN-Daily       official daily rain totals
+    D  + late-evening     last-6-hour features (full v2)
 
-Each version trains on its own table, with its own features and its own
-heavy_rain labels (threshold = its own training-winter 90th percentile), exactly
-as that pipeline would. All versions are then scored on the SAME days against
-the SAME truth, so the scores are comparable:
-    truth   GHCN-Daily KSAC rain >= version D's threshold (official totals)
-    E1      Dec-Feb days present in every version (A-D)
-    E2      Nov-Mar days present in B-D (A cannot forecast Nov/Mar)
-Scoring is leave-one-winter-out over the train+val winters (crossval.py); the
-test winters are never used. AP differences are against the first version in
-each evaluation set, with 90% winter-bootstrap intervals.
-
-Needs data/raw_data/ (scripts/dataset_downloader.py) and the main branch in git.
-Writes results/cv/ablation.csv, or ablation_p<percentile>.csv with --percentile.
+Each version trains on its own table and labels, then all are scored on the same
+days against GHCN-Daily truth: E1 = Dec-Feb days in A-D, E2 = Nov-Mar days in B-D.
+Test winters are excluded. Needs data/raw_data/ and the main branch.
 
 Usage:
-    python crossval_ablation.py
-    python crossval_ablation.py --models logistic_regression xgboost gru --seeds 5
+    python crossval_ablation.py --models logistic_regression xgboost gru --seeds 3
+    python crossval_ablation.py --percentile 75
 """
 
 import argparse
@@ -34,7 +23,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from crossval import ROOT, OUT_DIR, csi, oof_seeds, summarize, winter_folds
+from crossval import ROOT, OUT_DIR, clean, csi, oof_seeds, summarize, winter_folds
 from evaluate import HEAVY
 from models import Persistence
 from scripts import data_preprocess as dp
@@ -50,7 +39,7 @@ def main_table() -> pd.DataFrame:
 
 
 def labelled(df: pd.DataFrame, percentile: float = dp.HEAVY_PERCENTILE) -> tuple[pd.DataFrame, float]:
-    """Add the split's heavy_rain label with this table's own training threshold."""
+    """Heavy-rain labels from this table's own training threshold."""
     threshold = dp.heavy_threshold(df[df["winter"] < dp.VAL_FIRST_WINTER], percentile)
     return df.assign(heavy_rain=(df[f"{dp.TARGET}_prcp"] >= threshold).astype(int)), threshold
 
@@ -62,11 +51,9 @@ def versions(percentile: float = dp.HEAVY_PERCENTILE) -> dict[str, tuple[pd.Data
     b = drop_late(dp.build_daily(use_ghcnd=False))
     print("  building C/D (Nov-Mar, GHCN-Daily) ...", flush=True)
     d = dp.build_daily()
-    # A is relabelled with the same rule (at the 90th percentile this reproduces main's own labels)
     out = {}
     for name, df in [("A main", a), ("B + Nov-Mar", b), ("C + GHCN-Daily", drop_late(d)), ("D + late-evening", d)]:
         out[name] = labelled(df, percentile)
-    # Never touch the test winters
     return {k: (df[df["winter"] < dp.TEST_FIRST_WINTER], t) for k, (df, t) in out.items()}
 
 
@@ -76,7 +63,7 @@ def main() -> None:
                         choices=[m for m in MODELS if m not in ("hrrr", "persistence")])
     parser.add_argument("--seeds", type=int, default=5, help="seeds averaged for the neural models")
     parser.add_argument("--percentile", type=float, default=dp.HEAVY_PERCENTILE,
-                        help="heavy-rain percentile of training wet days (sensitivity check, e.g. 75)")
+                        help="heavy-rain percentile of training wet days")
     args = parser.parse_args()
     out_name = "ablation.csv" if args.percentile == dp.HEAVY_PERCENTILE else f"ablation_p{args.percentile:g}.csv"
 
@@ -96,7 +83,6 @@ def main() -> None:
     folds = winter_folds(sorted(set().union(*(set(df["winter"]) for df, _ in tables.values()))))
     print(f"Truth: GHCN-Daily {dp.TARGET} >= {truth_mm:.1f} mm. {len(folds)} leave-one-winter-out folds.")
 
-    # Out-of-fold probabilities for every version and model, once
     oof = {}
     for model in args.models:
         for name, (df, _) in tables.items():
@@ -121,9 +107,7 @@ def main() -> None:
             for name in names:
                 p = oof[model, name].reindex(days)
                 s = summarize(y, winters, p, reference if name != names[0] else None)
-                rows.append({"eval": eval_name, "version": name, "model": model,
-                             **{k: (round(v, 4) if isinstance(v, float) else
-                                    [round(x, 4) for x in v] if isinstance(v, tuple) else v) for k, v in s.items()}})
+                rows.append({"eval": eval_name, "version": name, "model": model, **{k: clean(v) for k, v in s.items()}})
                 diff = (f"  AP vs {names[0].split()[0]} {s['ap_diff']:+.3f} [{s['ap_diff_ci90'][0]:+.3f}, "
                         f"{s['ap_diff_ci90'][1]:+.3f}]") if "ap_diff" in s else ""
                 print(f"  {name:18s} {model:20s}  AP {s['ap']:.3f}  ROC-AUC {s['roc_auc']:.3f}  "

@@ -1,24 +1,11 @@
 """
-Sensitivity check: do the conclusions hold at a lower heavy-rain threshold?
+Rerun CV and the final test at another heavy-rain percentile (default 75th, >= 14.2 mm).
 
-The main results use the 90th percentile of training wet days (>= 23.4 mm, 195
-events). This reruns the final-model pipeline with heavy rain relabelled at
-another percentile (default 75th: >= 14.2 mm, about 2.3x the events), keeping
-everything else fixed:
-    - the same v2 data, splits and features
-    - the same model settings crossval.py --grid selected at the 90th
-      percentile (results/cv/selected.json), so only the threshold changes
-    - leave-one-winter-out CV over train+val; cutoff from the pooled
-      out-of-fold predictions
-    - final fit on train+val, test winters scored once
-    - baselines: persistence (yesterday's label), climatology, and HRRR
-      (heavy when its forecast reaches the same mm threshold)
-
-Labels are changed in memory only: data/ and weights/ are not touched.
+Data, splits, features and the CV-selected settings (results/cv/selected.json) stay
+fixed; only the labels change, in memory. HRRR counts as heavy at the same mm threshold.
 Writes results/sensitivity_p<percentile>/cv.csv and test.csv.
 
 Usage:
-    python sensitivity.py
     python sensitivity.py --percentile 75 --seeds 3
 """
 
@@ -30,7 +17,7 @@ from pathlib import Path
 import pandas as pd
 
 import models.neural as neural
-from crossval import SELECTED_PATH, csi, oof_seeds, summarize, winter_folds
+from crossval import SELECTED_PATH, clean, csi, oof_seeds, summarize, winter_folds
 from evaluate import HEAVY, RAIN, csi_diff, load_split
 from models import HRRR, Climatology, Persistence, SeedAverage
 from scripts import data_preprocess as dp
@@ -58,14 +45,6 @@ def fit_final(tag: str, choice: dict, train_val: pd.DataFrame, seeds: int):
     return SeedAverage(members)
 
 
-def clean(v):
-    if isinstance(v, float):
-        return round(v, 4)
-    if isinstance(v, tuple):
-        return [round(x, 4) for x in v]
-    return v
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--percentile", type=float, default=75)
@@ -82,7 +61,6 @@ def main() -> None:
     print(f"Heavy rain at the {args.percentile:g}th percentile: >= {threshold:.1f} mm. "
           f"train+val {int(train_val[HEAVY].sum())} heavy, test {int(test[HEAVY].sum())} heavy")
 
-    # 1. Cross-validation over train+val with the 90th-percentile settings
     folds = winter_folds(train_val["winter"].unique())
     y, winters = train_val[HEAVY], train_val["winter"]
     persistence = Persistence().predict_heavy(train_val)
@@ -102,7 +80,6 @@ def main() -> None:
               f"({time.perf_counter() - start:.0f}s)", flush=True)
     pd.DataFrame(cv_rows).to_csv(out_dir / "cv.csv", index=False)
 
-    # 2. Final fit on train+val, test scored once
     hrrr = HRRR()
     hrrr.cutoff = float(threshold)
     h_rain, h_heavy = hrrr.predict(test), hrrr.predict_heavy(test)
