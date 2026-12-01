@@ -1,8 +1,6 @@
 """
 Build the clean daily table and the train/val/test split from data/raw_data/
-(hourly, scripts/dataset_downloader.py) and data/ghcnd_daily.csv (official
-daily rain, scripts/ghcnd_downloader.py). Rationale for the choices below:
-README_Sarvesh.md.
+(hourly) and data/ghcnd_daily.csv (official daily rain).
 
 One row per Nov-Mar day (Pacific Standard Time, midnight to midnight) with daily
 values for each station in STATIONS + OPTIONAL_STATIONS:
@@ -16,25 +14,19 @@ values for each station in STATIONS + OPTIONAL_STATIONS:
     {ICAO}_temp_range    highest minus lowest temperature of the day (degC)
     {ICAO}_wind_speed    mean wind speed, calm counted as 0 (km/h)
     {ICAO}_wind_u/v      mean wind vector, toward east/north (km/h)
-  Late-evening values, from the last LATE_HOURS hours of the day (18:00-24:00 PST),
-  closest to when the forecast for the next day is made:
+  Late-evening values, 18:00-24:00 PST:
     {ICAO}_pres_late         mean pressure (hPa)
-    {ICAO}_pres_late_change  mean pressure 21-24h minus mean 15-18h PST (hPa):
-                             the 6-hour pressure tendency into midnight
+    {ICAO}_pres_late_change  mean pressure 21-24h minus mean 15-18h PST (hPa)
     {ICAO}_dwpt_late         mean dew point (degC)
     {ICAO}_wind_u/v_late     mean wind vector (km/h)
     {ICAO}_prcp_late         rain total (mm, hourly reports)
-plus rain_source (where the target's rain came from: ghcnd or hourly) and
-heavy_rain: 1 if the target's rain total is at or above the training-period
-90th percentile of wet-day totals.
+plus rain_source (ghcnd or hourly) and heavy_rain: 1 if the target's rain is at
+or above the training 90th percentile of wet-day totals.
 
-Missing values are blank per variable: a daily variable needs at least
-MIN_HOURS of its 24 hourly readings, a late-evening mean LATE_MIN_HOURS of its
-LATE_HOURS. A day is kept if the target's rain total is known and every other
-station in STATIONS (KSFO) has all its daily variables. Winters with fewer than
-MIN_WINTER_DAYS days are dropped. The split is by whole winters with fixed
-boundaries (VAL_FIRST_WINTER, TEST_FIRST_WINTER) so the val and test winters stay
-the same as the original Dec-Feb pipeline's, and no random seed is involved.
+A daily value needs MIN_HOURS of 24 readings, a late-evening value LATE_MIN_HOURS
+of LATE_HOURS; otherwise it is blank. A day is kept if the target's rain is known
+and KSFO is complete. Winters with fewer than MIN_WINTER_DAYS days are dropped.
+The split uses fixed winter boundaries (VAL_FIRST_WINTER, TEST_FIRST_WINTER).
 
 Outputs:
     data/clean_daily.csv       all days, with a split column
@@ -64,22 +56,21 @@ TARGET = "KSAC"
 # where incomplete (e.g. KSJC pressure before 2004). KEKA has no complete days.
 OPTIONAL_STATIONS = ["KSCK", "KSMX", "KSJC"]
 
-# Nov-Mar; a winter is labelled by its December's year (winter 2016 = Nov 2016 - Mar 2017)
+# Winter 2016 = Nov 2016 - Mar 2017
 SEASON_MONTHS = [11, 12, 1, 2, 3]
 SEASON_START_MONTH = 11
 
 MIN_HOURS = 20
 LATE_HOURS = 6
 LATE_MIN_HOURS = 4
-MIN_WINTER_DAYS = 75  # half a Nov-Mar season (the Dec-Feb pipeline used 45 of 90)
+MIN_WINTER_DAYS = 75  # half a season
 WET_DAY_MM = 1.0
 HEAVY_PERCENTILE = 90
 VAL_FIRST_WINTER = 2012
 TEST_FIRST_WINTER = 2019
 
 # Raw stamps are UTC and rainfall is for the hour ending at the stamp, so
-# shifting by 9 h groups hours into PST (UTC-8) midnight-to-midnight days and
-# makes the shifted hour h the PST hour h:00-(h+1):00.
+# shifting by 9 h groups hours into PST (UTC-8) midnight-to-midnight days.
 DAY_SHIFT = pd.Timedelta(hours=9)
 
 DAILY_VARIABLES = ["prcp", "pres", "pres_change", "pres_range", "dwpt", "temp", "temp_range",
@@ -87,7 +78,7 @@ DAILY_VARIABLES = ["prcp", "pres", "pres_change", "pres_range", "dwpt", "temp", 
 
 
 def winter_of(dates: pd.DatetimeIndex) -> pd.Index:
-    """Winter label: the year of the season's December (Jan-Mar belong to the previous year's winter)."""
+    """Year of the season's December."""
     return pd.Index(dates.year - (dates.month < SEASON_START_MONTH))
 
 
@@ -107,7 +98,7 @@ def load_hourly(icao: str) -> pd.DataFrame:
 
 
 def late_evening(df: pd.DataFrame) -> pd.DataFrame:
-    """Late-evening values per PST day from hourly rows whose index is already shifted to PST."""
+    """Late-evening values per day (index already shifted to PST)."""
     hour = df.index.hour
     day = df.index.normalize().rename("date")
     late = df[hour >= 24 - LATE_HOURS].groupby(day[hour >= 24 - LATE_HOURS])
@@ -126,10 +117,7 @@ def late_evening(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def daily_station(icao: str, ghcnd: pd.DataFrame | None, months: list[int] = SEASON_MONTHS) -> pd.DataFrame:
-    """Daily and late-evening values for one station on season days, blank where incomplete.
-
-    ghcnd=None uses only the hourly reports for rain (the original pipeline's source).
-    """
+    """Daily and late-evening values for one station; ghcnd=None uses hourly rain only."""
     df = load_hourly(icao)
     df.index = df.index - DAY_SHIFT
     g = df.groupby(df.index.normalize().rename("date"))
@@ -145,10 +133,10 @@ def daily_station(icao: str, ghcnd: pd.DataFrame | None, months: list[int] = SEA
         "temp_range": (g["temp"].max() - g["temp"].min()).where(n["temp"]),
         "wind_speed": g["wspd"].mean().where(n["wspd"]),
         "wind_u": g["wind_u"].mean().where(n["wind_u"]),
-        "wind_v": g["wind_v"].mean().where(n["wind_u"]),  # u and v come from the same readings
+        "wind_v": g["wind_v"].mean().where(n["wind_u"]),  # same readings as u
     }).join(late_evening(df))
 
-    # Official daily totals first; the hourly sum only where GHCN-Daily has none
+    # GHCN-Daily first, hourly sum as fallback
     official = ghcnd[icao].reindex(daily.index.union(ghcnd.index)) if ghcnd is not None and icao in ghcnd else None
     if official is not None:
         daily = daily.reindex(official.index)
@@ -168,11 +156,7 @@ def daily_station(icao: str, ghcnd: pd.DataFrame | None, months: list[int] = SEA
 def build_daily(stations: list[str] = STATIONS, optional: list[str] = OPTIONAL_STATIONS,
                 months: list[int] = SEASON_MONTHS, use_ghcnd: bool = True,
                 min_winter_days: int = MIN_WINTER_DAYS) -> pd.DataFrame:
-    """Season days where the target's rain is known and the other required stations are complete.
-
-    months, use_ghcnd and min_winter_days exist so crossval_ablation.py can rebuild
-    the table without each change (e.g. Dec-Feb, hourly rain only).
-    """
+    """Season days with known target rain and complete required stations (options used by crossval_ablation.py)."""
     ghcnd = pd.read_csv(GHCND_PATH, parse_dates=["date"], index_col="date") if use_ghcnd else None
     df = pd.concat([daily_station(icao, ghcnd, months) for icao in stations + optional], axis=1)
     keep = df[f"{TARGET}_prcp"].notna()

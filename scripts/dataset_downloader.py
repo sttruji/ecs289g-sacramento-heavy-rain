@@ -53,9 +53,9 @@ OBSERVATION_SOURCES = {"isd_lite", "ghcnh", "metar"}
 FIRST_WINTER = 1973
 LOOKBACK_DAYS = 5
 
-# Season: Nov 1 - Mar 31 (keep in sync with data_preprocess.SEASON_MONTHS)
-SEASON_START = (11, 1)  # month, day in the winter's first year
-SEASON_END = (4, 1)     # first day after the season, in the following year
+# Nov 1 - Mar 31, as in data_preprocess.SEASON_MONTHS
+SEASON_START = (11, 1)
+SEASON_END = (4, 1)
 
 OUT_DIR = Path(__file__).resolve().parent.parent / "data" / "raw_data"
 

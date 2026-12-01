@@ -8,8 +8,7 @@ point nearest KSAC. 26-hour forecasts only exist since HRRRv3 (July 2018), so
 the first winter is 2018. Writes data/hrrr_daily.csv.
 
 Fetches two ~1 MB GRIB2 fields per day from NOAA's AWS archive via Herbie.
-Days already in data/hrrr_daily.csv with a forecast are kept, not fetched again
-(so widening the season to Nov-Mar only downloads the new months).
+Days already in data/hrrr_daily.csv are not fetched again.
 
 Usage:
     python scripts/hrrr_downloader.py

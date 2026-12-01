@@ -1,22 +1,9 @@
 """
-Download official daily rain totals (NOAA GHCN-Daily) for the project stations.
+Download official daily rain totals (NOAA GHCN-Daily, midnight-to-midnight local standard time).
 
-GHCN-Daily is NOAA's quality-controlled archive of daily station summaries. For
-these first-order (NWS/FAA) stations the daily total covers midnight to midnight
-local standard time, the same Pacific-time day window data_preprocess.py uses,
-and is published as PRCP in tenths of a mm.
-
-Why we need it (see README_Sarvesh.md): the hourly ISD/Meteostat record has no
-rain at KSAC for winters 1994-97, no rain at KSJC/KSMF before ~2004, and on
-some storm days it misses hours, so summing hourly reports undercounts heavy
-days. data_preprocess.py uses these daily totals as each station's {ICAO}_prcp
-(and so as the heavy-rain target) and falls back to the hourly sum only where
-GHCN-Daily has no value.
-
-Values with a GHCN quality flag (failed a NOAA QC check) are dropped. Only
-Oct-Apr days are kept: the Nov-Mar season plus lookback/lookahead padding.
-
-Writes data/ghcnd_daily.csv: one row per date, one column per ICAO (mm).
+Hourly ISD sums miss heavy days (e.g. KSAC 1994-97), so data_preprocess.py uses these as
+{ICAO}_prcp and the target, falling back to hourly sums. QC-flagged values are dropped.
+Writes data/ghcnd_daily.csv (mm, one column per station, Oct-Apr).
 
 Usage:
     python scripts/ghcnd_downloader.py
@@ -26,7 +13,6 @@ from pathlib import Path
 
 import pandas as pd
 
-# ICAO -> GHCN-Daily station ID (checked against each station's coordinates)
 STATIONS = {
     "KSAC": "USW00023232",  # Sacramento Executive Airport (target)
     "KSFO": "USW00023234",  # San Francisco International Airport
@@ -45,7 +31,7 @@ OUT_PATH = Path(__file__).resolve().parent.parent / "data" / "ghcnd_daily.csv"
 def daily_rain(ghcn_id: str) -> pd.Series:
     df = pd.read_csv(URL.format(id=ghcn_id), usecols=["DATE", "PRCP", "PRCP_ATTRIBUTES"],
                      parse_dates=["DATE"], index_col="DATE", low_memory=False)
-    # PRCP_ATTRIBUTES is "measurement flag,quality flag,source flag,obs time"
+    # attributes: measurement, quality, source, time
     quality = df["PRCP_ATTRIBUTES"].fillna("").str.split(",").str[1].fillna("")
     rain = (df["PRCP"] / 10).where(quality == "")
     rain = rain[(rain.index.year >= FIRST_YEAR) & rain.index.month.isin(MONTHS)]
