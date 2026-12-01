@@ -25,6 +25,9 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python leaderboard.py                 # all configs, times, scores -> results/leaderboard.csv
 ```
 
+Optional: `scripts/ghcnd_downloader.py` downloads NOAA's official daily rain totals (GHCN-Daily) to
+`data/ghcnd_daily.csv`, to check the hourly rain sums against.
+
 ## What `main` contains
 
 | | |
