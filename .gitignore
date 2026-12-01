@@ -4,3 +4,5 @@ data/raw_data/
 __pycache__/
 weights/*/*
 !weights/*/config.json
+experiments/results/attribution_shap_values.csv
+experiments/results/*_val.json
