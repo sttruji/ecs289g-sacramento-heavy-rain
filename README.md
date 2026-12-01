@@ -8,7 +8,22 @@ last 24 hours"), and compare them with NOAA's operational HRRR forecast model.
 
 `main` holds the shared baseline pipeline. Extended work is on the branches listed under [Branches](#branches).
 
-**Report results** come from the v2 pipeline on the `Sarvesh` branch ([V2 README](https://github.com/sttruji/ecs289g-sacramento-heavy-rain/blob/Sarvesh/README_V2.md)), with figures from `willian/meteorology-analysis`.
+## Report results
+
+The report's results come from the v2 pipeline on the `Sarvesh` branch
+([V2 README](https://github.com/sttruji/ecs289g-sacramento-heavy-rain/blob/Sarvesh/README_V2.md)), with figures
+from `willian/meteorology-analysis`. Test winters 2019–25, 20 heavy-rain days (≥ 23.4 mm):
+
+| Model | Test CSI | Test AP |
+|---|---|---|
+| Logistic regression | 0.222 | 0.329 |
+| XGBoost | 0.200 | 0.380 |
+| GRU | 0.273 | 0.425 |
+| HRRR | 0.324 | 0.539 |
+| Persistence | 0.000 | — |
+
+Every station-only model beats persistence, and the late-evening features give most of the gain. HRRR leads for
+the heaviest storms; at ≥ 14.2 mm the best station model comes close (CSI 0.37 vs 0.40).
 
 ## Run it
 
@@ -43,7 +58,7 @@ Optional: `scripts/ghcnd_downloader.py` downloads NOAA's official daily rain tot
 | **Metrics** | CSI (main), precision, hit rate, MAE; paired winter-block bootstrap 90% CI for the CSI difference against persistence |
 
 `results/leaderboard.csv` has every model's settings, stations, timings and scores, one row per model in
-alphabetical order (not ranked). Selected test results:
+alphabetical order (not ranked). Selected test results for this baseline (not the report's):
 
 | Model | Test CSI | Test MAE (mm) |
 |---|---|---|
