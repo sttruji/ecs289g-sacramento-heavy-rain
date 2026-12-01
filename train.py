@@ -1,23 +1,4 @@
-"""
-Train each model in MODELS on the training winters and save it.
-
-For each tag: fit (neural models stop early on val), tune the heavy-rain cutoff
-for the best val CSI, then save weights/<tag>/ (model and config.json with the
-hyperparameters, cutoff, data, git commit and package versions) and
-results/<tag>/train.json (timings).
-
---grid tries every combination in GRIDS, saves the best by val CSI as <tag>_tuned
-and writes every combination's score to results/<tag>_tuned/grid_search.csv.
-
---cv fits the settings chosen by crossval.py --grid on train+val as <tag>_cv, with
-the CV cutoff; neural models use the median CV epoch, averaged over seeds.
-
-Usage:
-    python train.py
-    python train.py --models logistic_regression random_forest
-    python train.py --grid
-    python train.py --cv
-"""
+"""Train every model (or grid-search with --grid, or fit the CV picks on train+val with --cv) and save weights, config and timings."""
 
 import argparse
 import itertools
@@ -100,12 +81,7 @@ def hyperparameters(model) -> dict:
 
 
 def tune_cutoff(model, val: pd.DataFrame) -> float:
-    """Probability cutoff with the highest validation CSI (lowest cutoff on ties).
-
-    Cutoffs sit halfway between neighbouring validation probabilities, so float
-    noise in a repeated prediction (parallel random forests) cannot move a day
-    across the cutoff.
-    """
+    """Probability cutoff with the highest validation CSI, tried halfway between neighbouring probabilities."""
     proba = model.predict_proba(val)
     values = np.unique(proba.dropna())
     candidates = np.append(0.0, (values[:-1] + values[1:]) / 2)
