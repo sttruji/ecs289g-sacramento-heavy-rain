@@ -2,7 +2,7 @@
 
 ECS 289G · Group 5 — Lucas Hornung, Sarvesh Halbe, Steven Trujillo, Vikhas Somasundaram Giri, Willian Klippel-Huber
 
-> **Branch `Sarvesh`:** what changed compared to `main`, and why, is in **[README_Sarvesh.md](README_Sarvesh.md)**.
+> **Branch `Sarvesh`:** what changed compared to `main`, and why, is in **[README_V2.md](README_V2.md)**.
 > It covers the Nov–Mar season, GHCN-Daily rain totals, late-evening features, cross-validation, the
 > main-vs-v2 ablation, all models retrained and tested once against HRRR, and a 75th-percentile sensitivity check.
 > It opens with the key findings for the report.
@@ -30,7 +30,7 @@ weather-station data, and test whether a lightweight ML model beats persistence 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python scripts/dataset_downloader.py  # raw hourly station data -> data/raw_data/ (gitignored)
-.venv/bin/python scripts/ghcnd_downloader.py    # official daily rain totals -> data/ghcnd_daily.csv (see README_Sarvesh.md)
+.venv/bin/python scripts/ghcnd_downloader.py    # official daily rain totals -> data/ghcnd_daily.csv (see README_V2.md)
 .venv/bin/python scripts/data_report.py         # coverage + heavy-rain risk check
 .venv/bin/python scripts/data_preprocess.py     # clean daily table + train/val/test split
 .venv/bin/python scripts/hrrr_downloader.py     # HRRR forecasts (already in data/hrrr_daily.csv)
