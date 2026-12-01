@@ -1,13 +1,4 @@
-"""
-XGBoost (gradient-boosted trees) for both outputs: the heavy-rain event and the 24-hour rain total.
-
-Inputs are the previous 1-5 days of the chosen stations' variables (models/features.py);
-missing lag days are left as NaN, which XGBoost handles natively. A classifier
-gives predict_proba() / predict_heavy() and a regressor gives predict().
-predict_heavy() flags days at or above the cutoff. By default the cutoff is the
-training heavy-day rate, the same rule as the other models. SEED fixes the
-row/column subsampling so retraining gives identical models.
-"""
+"""XGBoost classifier and regressor on lag features for the heavy-rain event and the 24-hour rain total."""
 
 from pathlib import Path
 

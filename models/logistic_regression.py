@@ -1,13 +1,4 @@
-"""
-Logistic regression for the heavy-rain event.
-
-Inputs are the previous 1-5 days of the chosen stations' variables (models/features.py),
-median-imputed where a lag day is missing, then standardized. predict_proba()
-returns the heavy-rain probability and predict_heavy() flags days at or above
-the cutoff. By default the cutoff is the training heavy-day rate, the same rule
-Climatology uses. This model forecasts the event only; the 24-hour rain total
-needs a regression model.
-"""
+"""Logistic regression on lag features (median-imputed, standardized) for the heavy-rain event only."""
 
 from pathlib import Path
 

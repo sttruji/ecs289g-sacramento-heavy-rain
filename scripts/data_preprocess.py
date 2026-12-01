@@ -1,42 +1,4 @@
-"""
-Build the clean daily table and the train/val/test split from data/raw_data/
-(hourly) and data/ghcnd_daily.csv (official daily rain).
-
-One row per Nov-Mar day (Pacific Standard Time, midnight to midnight) with daily
-values for each station in STATIONS + OPTIONAL_STATIONS:
-    {ICAO}_prcp          24-hour rain total (mm): GHCN-Daily, else the sum of a
-                         complete day of hourly reports (trace counted as 0)
-    {ICAO}_pres          mean sea-level pressure (hPa)
-    {ICAO}_pres_change   last minus first pressure reading of the day (hPa)
-    {ICAO}_pres_range    highest minus lowest pressure reading of the day (hPa)
-    {ICAO}_dwpt          mean dew point (degC)
-    {ICAO}_temp          mean temperature (degC)
-    {ICAO}_temp_range    highest minus lowest temperature of the day (degC)
-    {ICAO}_wind_speed    mean wind speed, calm counted as 0 (km/h)
-    {ICAO}_wind_u/v      mean wind vector, toward east/north (km/h)
-  Late-evening values, 18:00-24:00 PST:
-    {ICAO}_pres_late         mean pressure (hPa)
-    {ICAO}_pres_late_change  mean pressure 21-24h minus mean 15-18h PST (hPa)
-    {ICAO}_dwpt_late         mean dew point (degC)
-    {ICAO}_wind_u/v_late     mean wind vector (km/h)
-    {ICAO}_prcp_late         rain total (mm, hourly reports)
-plus rain_source (ghcnd or hourly) and heavy_rain: 1 if the target's rain is at
-or above the training 90th percentile of wet-day totals.
-
-A daily value needs MIN_HOURS of 24 readings, a late-evening value LATE_MIN_HOURS
-of LATE_HOURS; otherwise it is blank. A day is kept if the target's rain is known
-and KSFO is complete. Winters with fewer than MIN_WINTER_DAYS days are dropped.
-The split uses fixed winter boundaries (VAL_FIRST_WINTER, TEST_FIRST_WINTER).
-
-Outputs:
-    data/clean_daily.csv       all days, with a split column
-    data/train_data/train.csv
-    data/train_data/val.csv
-    data/test_data/test.csv
-
-Usage:
-    python scripts/data_preprocess.py
-"""
+"""Build the clean daily Nov-Mar table (GHCN-Daily rain, hourly station values) and the fixed-winter split."""
 
 from pathlib import Path
 
@@ -47,13 +9,11 @@ DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 RAW_DIR = DATA_DIR / "raw_data"
 GHCND_PATH = DATA_DIR / "ghcnd_daily.csv"
 
-# Regions of interest: Sacramento (target) and the upwind coast. KSMF and KOAK
-# have almost no hourly rainfall before 2004; adding them drops ~30 winters.
+# Sacramento (target) and the upwind coast; KSMF and KOAK lack hourly rain before 2004.
 STATIONS = ["KSAC", "KSFO"]
 TARGET = "KSAC"
 
-# Nearby stations that add columns but never drop a day: their values are blank
-# where incomplete (e.g. KSJC pressure before 2004). KEKA has no complete days.
+# Nearby stations that add columns but never drop a day (blank when incomplete); KEKA has no complete days.
 OPTIONAL_STATIONS = ["KSCK", "KSMX", "KSJC"]
 
 # Winter 2016 = Nov 2016 - Mar 2017
@@ -69,8 +29,7 @@ HEAVY_PERCENTILE = 90
 VAL_FIRST_WINTER = 2012
 TEST_FIRST_WINTER = 2019
 
-# Raw stamps are UTC and rainfall is for the hour ending at the stamp, so
-# shifting by 9 h groups hours into PST (UTC-8) midnight-to-midnight days.
+# Stamps are UTC and mark the end of each hour, so a 9 h shift gives PST midnight-to-midnight days.
 DAY_SHIFT = pd.Timedelta(hours=9)
 
 DAILY_VARIABLES = ["prcp", "pres", "pres_change", "pres_range", "dwpt", "temp", "temp_range",

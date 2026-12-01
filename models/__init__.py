@@ -1,6 +1,4 @@
-# XGBoost is imported before the PyTorch models on purpose: both bring an OpenMP
-# runtime, and on macOS fitting XGBoost after PyTorch has loaded its own libomp
-# crashes the process (segmentation fault). XGBoost first, then torch, works.
+# Import XGBoost before the PyTorch models: on macOS the reverse order crashes on clashing OpenMP runtimes.
 from models.xgboost_model import XGBoost
 from models.climatology import Climatology
 from models.gat import GAT

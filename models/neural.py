@@ -1,13 +1,4 @@
-"""
-Shared data preparation and training for the PyTorch models (GRU, GAT, VAE).
-
-Input is the previous `lags` days of each station's variables, shaped
-(stations, lags, variables) and standardized on train; missing values become 0.
-Two heads train together: a heavy-rain logit (class-weighted BCE) and
-log(1 + rain mm) (MSE). With val, fit() stops once the val loss has not
-improved for `patience` epochs and keeps the best epoch. SEED makes retraining
-give identical models.
-"""
+"""Shared data prep and training (BCE + rain MSE, early stopping on val) for the PyTorch models GRU, GAT and VAE."""
 
 from pathlib import Path
 
@@ -24,8 +15,7 @@ from models.features import LAGS, STATIONS, lag_features
 WEIGHTS_DIR = Path(__file__).resolve().parent.parent / "weights"
 SEED = 42
 
-# One thread: the models are tiny, and on macOS PyTorch's OpenMP runtime crashes
-# when scikit-learn's copy was loaded first
+# One thread: the models are tiny, and it avoids a macOS OpenMP crash when scikit-learn loaded first
 torch.set_num_threads(1)
 
 

@@ -1,15 +1,4 @@
-"""
-Graph attention network (GAT) over the station network, for both outputs.
-
-Every station is a node. A GRU shared by all stations reads each station's lag
-window into a state vector, plus a learned embedding saying which station it
-is. One graph-attention layer (Velickovic et al. 2018) then lets every station
-take a weighted mix of all stations' states, with weights the network
-computes for each day; stations absent from the whole window get no weight.
-The target station's (KSAC) final state feeds a heavy-rain head and a
-rain-amount head. Uses all stations by default. Data preparation, loss and
-training are shared with the GRU model (models/neural.py).
-"""
+"""Graph attention network: per-station GRU, attention across stations, KSAC heads for heavy rain and rain amount."""
 
 import torch
 import torch.nn.functional as F

@@ -1,11 +1,4 @@
-"""
-GRU (gated recurrent unit) for both outputs: the heavy-rain event and the 24-hour rain total.
-
-Reads the lag window one day at a time, oldest first, with every chosen
-station's variables stacked into one vector per day. Its final hidden state
-feeds a heavy-rain head and a rain-amount head. Data preparation, loss and
-training are shared with the GAT model (models/neural.py).
-"""
+"""GRU over the lag window (all stations stacked per day) with heads for heavy rain and the 24-hour rain total."""
 
 from torch import nn
 
