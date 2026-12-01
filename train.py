@@ -1,28 +1,16 @@
 """
-Train every model on the training winters and save weights, config and timings.
+Train each model in MODELS on the training winters and save it.
 
-For each model tag in MODELS this:
-    1. fits on the training winters and times it (the neural models stop
-       early on their val loss, see models/neural.py)
-    2. tunes the heavy-rain cutoff to maximize CSI on the validation winters
-       (models with a heavy-rain probability only; the plan tunes on validation only)
-    3. times prediction on the validation winters
-    4. saves weights/<tag>/: the model files plus config.json with the exact
-       hyperparameters, cutoff, data, git commit and package versions
-    5. saves results/<tag>/train.json with the training and prediction times
+For each tag: fit (neural models stop early on val), tune the heavy-rain cutoff
+for the best val CSI, then save weights/<tag>/ (model and config.json with the
+hyperparameters, cutoff, data, git commit and package versions) and
+results/<tag>/train.json (timings).
 
-With --cv, it instead trains the final models chosen by crossval.py --grid
-(results/cv/selected.json) on ALL train+val winters and saves them as
-"<tag>_cv": the cross-validated settings, the cutoff from the pooled
-out-of-fold predictions (not tuned on val), and for neural models the median
-early-stopping epoch as a fixed epoch count, averaged over the same number of
-seeds as in cross-validation (models/seed_average.py). Val is then part of their
-training data, so evaluate.py scores them on test only.
+--grid tries every combination in GRIDS, saves the best by val CSI as <tag>_tuned
+and writes every combination's score to results/<tag>_tuned/grid_search.csv.
 
-With --grid, each model in GRIDS instead tries every combination in its grid
-(steps 1-2 per combination), keeps the one with the highest validation CSI, and
-saves it as "<tag>_tuned" with every combination's score in
-results/<tag>_tuned/grid_search.csv.
+--cv fits the settings chosen by crossval.py --grid on train+val as <tag>_cv, with
+the CV cutoff; neural models use the median CV epoch, averaged over seeds.
 
 Usage:
     python train.py
@@ -232,14 +220,14 @@ def grid_search(tag: str, train_df: pd.DataFrame, val: pd.DataFrame) -> None:
 
 def train_from_cv(train_df: pd.DataFrame, val: pd.DataFrame) -> None:
     """Fit each model selected by crossval.py --grid on train+val and save it as <tag>_cv."""
-    from crossval import SELECTED_PATH  # imported here: crossval imports this module
+    from crossval import SELECTED_PATH  # avoids a circular import
 
     selected = json.loads(SELECTED_PATH.read_text())
     train_val = pd.concat([train_df, val]).sort_index()
     for tag, choice in selected.items():
         settings, epochs, seeds = choice["settings"], choice["epochs"], choice["seeds"]
         start = time.perf_counter()
-        if epochs:  # neural: fixed epochs, averaged over seeds like in cross-validation
+        if epochs:
             members, original = [], neural.SEED
             try:
                 for s in range(seeds):

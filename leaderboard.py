@@ -2,8 +2,8 @@
 Compile every model's config, timings and scores into results/leaderboard.csv.
 
 One row per model tag: model class, stations used as features, epochs, cutoff,
-training and prediction times (results/<tag>/train.json), cross-validated
-scores for the <tag>_cv models (crossval.py), each evaluated
+training and prediction times (results/<tag>/train.json), CV scores of the
+<tag>_cv models, each evaluated
 split's scores (results/<tag>/metrics_<split>.json), and the exact
 hyperparameters (weights/<tag>/config.json). "n/a" marks values that do not
 apply, e.g. no station features or training for persistence and HRRR, or no
@@ -26,7 +26,7 @@ RESULTS_DIR = ROOT / "results"
 SPLITS = ["val", "test"]
 METRICS = ["days", "forecast_days", "heavy_days", "csi", "precision", "hit_rate", "mae",
            "csi_diff_vs_persistence", "csi_diff_ci90_low", "csi_diff_ci90_high"]
-CV_METRICS = ["ap", "roc_auc", "brier", "csi_best"]  # crossval.py scores of the <tag>_cv models
+CV_METRICS = ["ap", "roc_auc", "brier", "csi_best"]
 NA = "n/a"
 
 
