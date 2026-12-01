@@ -1,27 +1,4 @@
-"""
-Download raw hourly station observations for the Sacramento heavy-rain project.
-
-Reads Meteostat's hourly files (NOAA ISD-Lite through Aug 2025, NOAA GHCN-Hourly
-and METAR after) for Sacramento and nearby/upwind stations, keeps station
-observations only (no model gap-filling), and writes one CSV per station plus a
-station metadata table to data/raw_data/.
-
-The files are read directly instead of through meteostat.hourly(), which drops
-any value that is empty but has a source. Meteostat stores NOAA trace rainfall
-(< 0.1 mm) exactly that way, so prcp empty + prcp_source set means trace.
-
-Each winter is labelled by the year of its December (winter=2016 is Dec 2016 -
-Feb 2017) and padded with LOOKBACK_DAYS before Dec 1 (history for the lookback
-features) and all of Mar 1 (so a Pacific-time day window on the last day of Feb
-is complete). Timestamps are UTC. Units: degC, %, mm, hPa, degrees, km/h.
-
-Meteostat's hourly product carries relative humidity but not dew point, so dwpt
-is recovered by inverting the Magnus formula Meteostat uses to derive rhum.
-
-Usage:
-    python scripts/dataset_downloader.py
-    python scripts/dataset_downloader.py --start-year 2000 --stations KSAC KSFO
-"""
+"""Download Meteostat hourly NOAA station observations (trace rain kept, dew point recovered) to data/raw_data/."""
 
 import argparse
 from datetime import date, datetime, timedelta
