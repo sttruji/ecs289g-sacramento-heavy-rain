@@ -56,6 +56,7 @@ Optional: `scripts/ghcnd_downloader.py` downloads NOAA's official daily rain tot
 | **Split** | Whole winters, chronological: train 1973–2011 (72 heavy days), val 2012–18 (22), test 2019–25 (12) |
 | **Models** | Persistence, climatology, logistic regression, random forest, XGBoost, GRU, graph attention network (GAT) and supervised VAE (`models/`). `_tuned` versions are grid-searched on val. HRRR is the professional reference |
 | **Metrics** | CSI (main), precision, hit rate, MAE; paired winter-block bootstrap 90% CI for the CSI difference against persistence |
+| **Experiments** | `experiments/`: random forest with evening (last 6 h) inputs and moisture flow, plus attribution (shuffle and remove tests, SHAP). See [experiments/README.md](experiments/README.md) |
 
 `results/leaderboard.csv` has every model's settings, stations, timings and scores, one row per model in
 alphabetical order (not ranked). Selected test results for this baseline (not the report's):
