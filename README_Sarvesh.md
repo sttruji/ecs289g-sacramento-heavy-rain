@@ -44,19 +44,31 @@ A better dataset and a fairer evaluation for the heavy-rain models.
 
 ## Run it
 
-The processed data is already in `data/`. To rebuild it:
-
 ```bash
-python scripts/dataset_downloader.py && python scripts/ghcnd_downloader.py && python scripts/data_preprocess.py
+git clone -b Sarvesh https://github.com/sttruji/ecs289g-sacramento-heavy-rain.git
+cd ecs289g-sacramento-heavy-rain
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
 ```
 
-Then:
+**Reproduce the test results (about 10 seconds).** The data and the chosen settings are already in the repo:
 
 ```bash
-python crossval.py --grid        # pick settings by cross-validation
-python train.py --cv             # train the picks on all 46 winters
-python evaluate.py --split test
-python sensitivity.py            # 75th-percentile check
+python train.py --cv
+python train.py --models persistence climatology hrrr
+python evaluate.py --split test --models persistence climatology hrrr logistic_regression_cv xgboost_cv gru_cv
 ```
+
+This prints the test CSI for each model (0.222, 0.200, 0.273; HRRR 0.324).
+
+**Optional, slower:**
+
+```bash
+python sensitivity.py            # 75th-percentile check (~5 min)
+python crossval.py --grid        # redo the cross-validation tuning (~45 min)
+```
+
+Rebuilding the data from scratch needs `scripts/dataset_downloader.py`, `scripts/ghcnd_downloader.py` and
+`scripts/data_preprocess.py` (downloads take a while).
 
 On macOS, XGBoost needs `brew install libomp`.
