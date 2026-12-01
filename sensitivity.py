@@ -1,12 +1,8 @@
 """
-Rerun CV and the final test at another heavy-rain percentile (default 75th, >= 14.2 mm).
-
-Data, splits, features and the CV-selected settings (results/cv/selected.json) stay
-fixed; only the labels change, in memory. HRRR counts as heavy at the same mm threshold.
-Writes results/sensitivity_p<percentile>/cv.csv and test.csv.
+CV and test at another heavy-rain percentile, with the settings from results/cv/selected.json.
 
 Usage:
-    python sensitivity.py --percentile 75 --seeds 3
+    python sensitivity.py [--percentile 75] [--seeds 3]
 """
 
 import argparse
@@ -31,7 +27,7 @@ def relabel(df: pd.DataFrame, threshold: float) -> pd.DataFrame:
 
 
 def fit_final(tag: str, choice: dict, train_val: pd.DataFrame, seeds: int):
-    """Refit the selected settings on train+val, as train.py --cv does."""
+    """Refit on train+val, as train.py --cv does."""
     settings, epochs = choice["settings"], choice["epochs"]
     if not epochs:
         return MODELS[tag](**settings).fit(train_val)

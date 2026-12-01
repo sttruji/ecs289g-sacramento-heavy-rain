@@ -1,17 +1,8 @@
 """
-Leave-one-winter-out cross-validation over the train + val winters (test is never used).
-
-Each winter is held out in turn and the pooled out-of-fold probabilities are scored
-by AP (main metric), Brier, ROC-AUC and best-cutoff CSI, with 90% winter-bootstrap CIs.
-Neural models early-stop on the last INNER_VAL_WINTERS training winters of each fold
-and are averaged over --seeds.
-
---grid searches CV_GRIDS by AP and writes results/cv/selected.json for `train.py --cv`.
+Leave-one-winter-out CV on train+val. --grid tunes CV_GRIDS by AP for train.py --cv.
 
 Usage:
-    python crossval.py
-    python crossval.py --grid
-    python crossval.py --models logistic_regression xgboost gru --seeds 5
+    python crossval.py [--models ...] [--seeds 5] [--grid]
 """
 
 import argparse
@@ -55,7 +46,7 @@ def winter_folds(winters, k: int | None = None) -> list[list[int]]:
 
 def oof_proba(make_model, df: pd.DataFrame, folds: list[list[int]], predict_on: pd.DataFrame | None = None,
               epochs: list | None = None) -> pd.Series:
-    """Out-of-fold probabilities for predict_on (default df); epochs collects early-stopping epochs."""
+    """Out-of-fold probabilities."""
     predict_on = df if predict_on is None else predict_on
     out = pd.Series(np.nan, index=predict_on.index)
     for held in folds:
@@ -77,7 +68,7 @@ def oof_proba(make_model, df: pd.DataFrame, folds: list[list[int]], predict_on: 
 
 
 def oof_seeds(make_model, df, folds, seeds: int, predict_on=None, epochs: list | None = None) -> pd.Series:
-    """oof_proba averaged over seeds for neural models (one run for everything else)."""
+    """oof_proba averaged over seeds (neural models only)."""
     if not isinstance(make_model(), neural.NeuralModel) or seeds <= 1:
         return oof_proba(make_model, df, folds, predict_on, epochs)
     runs = []
@@ -113,7 +104,7 @@ def scores(y: pd.Series, p: pd.Series) -> dict:
 
 
 def bootstrap(winters: pd.Series, metric, n: int = N_BOOT) -> tuple[float, float]:
-    """90% interval of metric(positions) over resamples of whole winters."""
+    """90% CI from resampling whole winters."""
     groups = list(pd.Series(winters.to_numpy()).groupby(winters.to_numpy()).indices.values())
     rng = np.random.default_rng(SEED)
     values = [metric(np.concatenate([groups[g] for g in rng.integers(len(groups), size=len(groups))]))
@@ -123,7 +114,7 @@ def bootstrap(winters: pd.Series, metric, n: int = N_BOOT) -> tuple[float, float
 
 
 def summarize(y: pd.Series, winters: pd.Series, p: pd.Series, reference: pd.Series | None = None) -> dict:
-    """Scores with winter-bootstrap CIs, plus the AP difference vs reference if given."""
+    """Scores with CIs, and AP difference vs reference."""
     yv, pv = y.to_numpy().astype(int), p.to_numpy()
     ap = lambda i, q: average_precision_score(yv[i], q[i]) if yv[i].any() else np.nan
     s = scores(y, p)
@@ -150,7 +141,7 @@ def clean(v):
 
 
 def grid_search(tag: str, df: pd.DataFrame, folds) -> dict:
-    """Try every combination in CV_GRIDS[tag]; return the best by pooled out-of-fold AP."""
+    """Best CV_GRIDS[tag] setting by out-of-fold AP."""
     grid = CV_GRIDS[tag]
     y = df[HEAVY]
     rows, best = [], None

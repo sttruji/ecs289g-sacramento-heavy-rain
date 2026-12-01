@@ -1,9 +1,5 @@
 """
-Download official daily rain totals (NOAA GHCN-Daily, midnight-to-midnight local standard time).
-
-Hourly ISD sums miss heavy days (e.g. KSAC 1994-97), so data_preprocess.py uses these as
-{ICAO}_prcp and the target, falling back to hourly sums. QC-flagged values are dropped.
-Writes data/ghcnd_daily.csv (mm, one column per station, Oct-Apr).
+Download NOAA GHCN-Daily rain totals to data/ghcnd_daily.csv (mm, QC-flagged values dropped).
 
 Usage:
     python scripts/ghcnd_downloader.py

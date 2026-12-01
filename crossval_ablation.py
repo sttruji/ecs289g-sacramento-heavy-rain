@@ -1,18 +1,9 @@
 """
-Ablation of the v2 data changes, scored like-for-like with leave-one-winter-out CV.
-
-    A  main               Dec-Feb, hourly rain, daily features
-    B  + Nov-Mar          Nov-Mar season, hourly rain
-    C  + GHCN-Daily       official daily rain totals
-    D  + late-evening     last-6-hour features (full v2)
-
-Each version trains on its own table and labels, then all are scored on the same
-days against GHCN-Daily truth: E1 = Dec-Feb days in A-D, E2 = Nov-Mar days in B-D.
-Test winters are excluded. Needs data/raw_data/ and the main branch.
+Ablation of the v2 changes: A = main, B = +Nov-Mar, C = +GHCN-Daily, D = +late-evening.
+All versions are scored on the same days against GHCN-Daily truth. Needs the main branch.
 
 Usage:
-    python crossval_ablation.py --models logistic_regression xgboost gru --seeds 3
-    python crossval_ablation.py --percentile 75
+    python crossval_ablation.py [--models ...] [--seeds 3] [--percentile 90]
 """
 
 import argparse
@@ -39,7 +30,7 @@ def main_table() -> pd.DataFrame:
 
 
 def labelled(df: pd.DataFrame, percentile: float = dp.HEAVY_PERCENTILE) -> tuple[pd.DataFrame, float]:
-    """Heavy-rain labels from this table's own training threshold."""
+    """Labels from this table's own training threshold."""
     threshold = dp.heavy_threshold(df[df["winter"] < dp.VAL_FIRST_WINTER], percentile)
     return df.assign(heavy_rain=(df[f"{dp.TARGET}_prcp"] >= threshold).astype(int)), threshold
 

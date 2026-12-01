@@ -1,6 +1,4 @@
-"""
-Averages several seeds of one neural model, matching how crossval.py scores and picks its cutoff.
-"""
+"""Average of one neural model trained with several seeds."""
 
 from pathlib import Path
 
