@@ -1,19 +1,4 @@
-"""
-Train each model in MODELS on the training winters and save it.
-
-For each tag: fit (neural models stop early on val), tune the heavy-rain cutoff
-for the best val CSI, then save weights/<tag>/ (model and config.json with the
-hyperparameters, cutoff, data, git commit and package versions) and
-results/<tag>/train.json (timings).
-
---grid tries every combination in GRIDS, saves the best by val CSI as <tag>_tuned
-and writes every combination's score to results/<tag>_tuned/grid_search.csv.
-
-Usage:
-    python train.py
-    python train.py --models logistic_regression random_forest
-    python train.py --grid
-"""
+"""Train every model (or grid-search with --grid), tune the cutoff on val CSI, and save weights, config and timings."""
 
 import argparse
 import itertools
@@ -37,10 +22,7 @@ ROOT = Path(__file__).resolve().parent
 WEIGHTS_DIR = ROOT / "weights"
 RESULTS_DIR = ROOT / "results"
 
-# Tag -> model. Add variants under new tags, e.g.
-#     "random_forest_leaf10": lambda: RandomForest(min_samples_leaf=10),
-# The ML models use KSAC + KSFO by default; the _all_stations variants add the
-# optional nearby stations (not grid-searched: they look good on val but not test).
+# Tag -> model; ML models use KSAC + KSFO, and _all_stations variants add the optional nearby stations.
 MODELS = {
     "persistence": Persistence,
     "climatology": Climatology,
@@ -94,12 +76,7 @@ def hyperparameters(model) -> dict:
 
 
 def tune_cutoff(model, val: pd.DataFrame) -> float:
-    """Probability cutoff with the highest validation CSI (lowest cutoff on ties).
-
-    Cutoffs sit halfway between neighbouring validation probabilities, so float
-    noise in a repeated prediction (parallel random forests) cannot move a day
-    across the cutoff.
-    """
+    """Probability cutoff with the highest validation CSI, tried halfway between neighbouring probabilities."""
     proba = model.predict_proba(val)
     values = np.unique(proba.dropna())
     candidates = np.append(0.0, (values[:-1] + values[1:]) / 2)

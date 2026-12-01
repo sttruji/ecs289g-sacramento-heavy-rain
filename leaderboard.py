@@ -1,17 +1,4 @@
-"""
-Compile every model's config, timings and scores into results/leaderboard.csv.
-
-One row per model tag: model class, stations used as features, epochs, cutoff,
-training and prediction times (results/<tag>/train.json), each evaluated
-split's scores (results/<tag>/metrics_<split>.json), and the exact
-hyperparameters (weights/<tag>/config.json). "n/a" marks values that do not
-apply, e.g. no station features or training for persistence and HRRR, or no
-MAE for a model without rain amounts.
-Empty cells mean that split has not been evaluated yet. Rows are not ranked.
-
-Usage:
-    python leaderboard.py
-"""
+"""Compile every model's config, timings and scores into results/leaderboard.csv (one row per model tag)."""
 
 import json
 from pathlib import Path

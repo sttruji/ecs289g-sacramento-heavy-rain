@@ -1,9 +1,4 @@
-"""
-Download NOAA GHCN-Daily rain totals to data/ghcnd_daily.csv (mm, QC-flagged values dropped).
-
-Usage:
-    python scripts/ghcnd_downloader.py
-"""
+"""Download NOAA GHCN-Daily rain totals to data/ghcnd_daily.csv (mm, QC-flagged values dropped)."""
 
 from pathlib import Path
 
