@@ -38,14 +38,14 @@
     ],
     "val_days": 602
   },
-  "git_commit": "c5d8d18",
+  "git_commit": "31090e4",
   "versions": {
-    "python": "3.13.3",
+    "python": "3.14.4",
     "numpy": "2.5.5",
     "pandas": "3.1.1",
     "scikit-learn": "1.9.1",
     "xgboost": "3.4.1",
     "torch": "2.15.0"
   },
-  "trained_at": "2026-11-18T10:44:05"
+  "trained_at": "2026-12-01T18:32:15"
 }

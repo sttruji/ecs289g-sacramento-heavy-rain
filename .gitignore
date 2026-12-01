@@ -2,7 +2,9 @@ Group5_Final_Project_Work_Plan.docx.pdf
 .venv/
 data/raw_data/
 __pycache__/
-weights/*/*
-!weights/*/config.json
 experiments/results/attribution_shap_values.csv
 experiments/results/*_val.json
+# Trained models that differ across platforms: retrain them locally (see README)
+weights/xgboost*/model.*
+weights/random_forest/model.*
+weights/random_forest_all_stations/model.*

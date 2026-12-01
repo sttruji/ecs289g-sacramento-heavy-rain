@@ -27,7 +27,21 @@ the heaviest storms; at ≥ 14.2 mm the best station model comes close (CSI 0.37
 
 ## Run it
 
-[QUICKSTART.md](QUICKSTART.md) has the minimal commands from data download to test scores. The full pipeline:
+**Score the trained models without training.** The data and trained models are in the repo, except five
+models that come out slightly differently on each machine (XGBoost and the untuned random forests). Train
+those five, then score everything:
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python train.py --models xgboost xgboost_all_stations random_forest random_forest_all_stations
+.venv/bin/python train.py --grid --models xgboost   # xgboost_tuned
+.venv/bin/python evaluate.py --split test           # scores every model in weights/
+```
+
+Retrained XGBoost and random forest scores can differ slightly from the tables in this README; all other models match.
+
+[QUICKSTART.md](QUICKSTART.md) has the minimal commands from data download to test scores. The full pipeline
+(retrains every model, overwriting the included ones):
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt

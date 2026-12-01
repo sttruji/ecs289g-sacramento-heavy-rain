@@ -40,7 +40,7 @@
       "logisticregression__warm_start": false
     }
   },
-  "cutoff": 0.08623894839842106,
+  "cutoff": 0.08623894839824786,
   "cutoff_tuned_on": "val",
   "data": {
     "train_winters": [
@@ -54,13 +54,14 @@
     ],
     "val_days": 602
   },
-  "git_commit": "1af1fd0",
+  "git_commit": "31090e4",
   "versions": {
-    "python": "3.13.3",
+    "python": "3.14.4",
     "numpy": "2.5.5",
     "pandas": "3.1.1",
     "scikit-learn": "1.9.1",
-    "xgboost": "3.4.1"
+    "xgboost": "3.4.1",
+    "torch": "2.15.0"
   },
-  "trained_at": "2026-11-17T10:45:01"
+  "trained_at": "2026-12-01T18:31:47"
 }

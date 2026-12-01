@@ -19,5 +19,5 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 Trained models go to `weights/<model>/` and test scores to `results/<model>/metrics_test.json`.
 HRRR forecasts are already in `data/hrrr_daily.csv`, so they need no download.
-Pass `--models` to `evaluate.py`: without it, it also scores the committed `_tuned` models,
-which need `train.py --grid` first.
+Pass `--models` to `evaluate.py`: without it, it scores every model in `weights/`, and XGBoost and
+the untuned random forests are not included in the repo, so they need training first (see README.md).
