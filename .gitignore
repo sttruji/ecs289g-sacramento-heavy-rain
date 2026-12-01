@@ -4,3 +4,5 @@ data/raw_data/
 __pycache__/
 weights/*/*
 !weights/*/config.json
+data/geo/
+results/figures/
