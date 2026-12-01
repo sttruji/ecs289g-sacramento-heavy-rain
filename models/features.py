@@ -7,6 +7,9 @@ is not in the data (early December, or after a dropped day) is NaN.
 
 Only the columns of the chosen stations are used: STATIONS (KSAC, KSFO) by
 default, or ALL_STATIONS to add the optional nearby stations.
+
+Every model takes the clean daily table indexed by date, e.g.
+    df = pd.read_csv("data/train_data/train.csv", parse_dates=["date"], index_col="date")
 """
 
 import pandas as pd

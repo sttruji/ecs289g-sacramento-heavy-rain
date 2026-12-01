@@ -1,20 +1,13 @@
 """
-Train every model on the training winters and save weights, config and timings.
+Train each model in MODELS on the training winters and save it.
 
-For each model tag in MODELS this:
-    1. fits on the training winters and times it (the neural models stop
-       early on their val loss, see models/neural.py)
-    2. tunes the heavy-rain cutoff to maximize CSI on the validation winters
-       (models with a heavy-rain probability only; the plan tunes on validation only)
-    3. times prediction on the validation winters
-    4. saves weights/<tag>/: the model files plus config.json with the exact
-       hyperparameters, cutoff, data, git commit and package versions
-    5. saves results/<tag>/train.json with the training and prediction times
+For each tag: fit (neural models stop early on val), tune the heavy-rain cutoff
+for the best val CSI, then save weights/<tag>/ (model and config.json with the
+hyperparameters, cutoff, data, git commit and package versions) and
+results/<tag>/train.json (timings).
 
-With --grid, each model in GRIDS instead tries every combination in its grid
-(steps 1-2 per combination), keeps the one with the highest validation CSI, and
-saves it as "<tag>_tuned" with every combination's score in
-results/<tag>_tuned/grid_search.csv.
+--grid tries every combination in GRIDS, saves the best by val CSI as <tag>_tuned
+and writes every combination's score to results/<tag>_tuned/grid_search.csv.
 
 Usage:
     python train.py

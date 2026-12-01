@@ -5,9 +5,6 @@ The forecast for day D is what was observed on day D-1 at the target station:
 its rain total for the 24-hour rainfall output and its heavy_rain flag for the
 event output. Days whose previous day is not in the data (Dec 1, or the day
 after a dropped day) get NaN.
-
-Expects the clean daily table indexed by date, e.g.
-    df = pd.read_csv("data/train_data/train.csv", parse_dates=["date"], index_col="date")
 """
 
 import json

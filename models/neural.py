@@ -1,26 +1,12 @@
 """
-Shared data preparation and training for the PyTorch models (models/gru.py, models/gat.py, models/vae.py).
+Shared data preparation and training for the PyTorch models (GRU, GAT, VAE).
 
-Each day's input is the previous `lags` days of every chosen station's daily
-variables, shaped (stations, lags, variables) with the oldest day first. Each
-station-variable is standardized with its training mean and spread. Missing
-values (a dropped day, early December, an optional station's gap) become 0,
-the training mean, and a station with nothing in the whole window is marked
-absent.
-
-The network has two heads trained together: a heavy-rain logit (binary
-cross-entropy, heavy days weighted by the training ratio of other days to
-heavy days) and log(1 + rain mm) (mean squared error). The weighting balances
-the classes, so the default cutoff is 0.5; train.py tunes it on val. SEED fixes
-the initial weights, dropout and batch order, so retraining gives identical models.
-
-Early stopping: given the val winters, fit() checks that shared two-head loss
-on val after every epoch, stops once it has not improved for `patience`
-epochs (`epochs` is the cap) and keeps the weights from the best epoch
-(`best_epoch`). Without val, or with patience=None, it trains for all `epochs`.
-
-Expects the clean daily table indexed by date, e.g.
-    df = pd.read_csv("data/train_data/train.csv", parse_dates=["date"], index_col="date")
+Input is the previous `lags` days of each station's variables, shaped
+(stations, lags, variables) and standardized on train; missing values become 0.
+Two heads train together: a heavy-rain logit (class-weighted BCE) and
+log(1 + rain mm) (MSE). With val, fit() stops once the val loss has not
+improved for `patience` epochs and keeps the best epoch. SEED makes retraining
+give identical models.
 """
 
 from pathlib import Path
