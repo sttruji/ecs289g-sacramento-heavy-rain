@@ -1,10 +1,5 @@
 """
-Average of one neural model trained with several random seeds.
-
-crossval.py scores neural models on their seed-averaged probabilities, and the
-heavy-rain cutoff it selects is on that scale, so `train.py --cv` saves the
-final neural models the same way: several copies trained with consecutive
-seeds, whose heavy-rain probabilities and rain totals are averaged.
+Averages several seeds of one neural model, matching how crossval.py scores and picks its cutoff.
 """
 
 from pathlib import Path

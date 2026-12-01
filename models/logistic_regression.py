@@ -7,9 +7,6 @@ returns the heavy-rain probability and predict_heavy() flags days at or above
 the cutoff. By default the cutoff is the training heavy-day rate, the same rule
 Climatology uses. This model forecasts the event only; the 24-hour rain total
 needs a regression model.
-
-Expects the clean daily table indexed by date, e.g.
-    df = pd.read_csv("data/train_data/train.csv", parse_dates=["date"], index_col="date")
 """
 
 from pathlib import Path

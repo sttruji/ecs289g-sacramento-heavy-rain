@@ -7,9 +7,6 @@ Pacific day). predict_heavy() flags days whose forecast reaches the heavy-rain
 threshold, which fit() recomputes from the training winters exactly as
 data_preprocess.py does. Days without an HRRR forecast (winters before 2018)
 get NaN.
-
-Expects the clean daily table indexed by date, e.g.
-    df = pd.read_csv("data/train_data/train.csv", parse_dates=["date"], index_col="date")
 """
 
 import json
