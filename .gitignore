@@ -4,3 +4,9 @@ data/raw_data/
 __pycache__/
 weights/*/*
 !weights/*/config.json
+# The report's trained models (xgboost_cv is left out: it differs across platforms)
+!weights/persistence/model.*
+!weights/climatology/model.*
+!weights/hrrr/model.*
+!weights/logistic_regression_cv/model.*
+!weights/gru_cv/model.*

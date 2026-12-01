@@ -51,15 +51,18 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-**Reproduce the test results (about 10 seconds).** The data and the chosen settings are already in the repo:
+**Reproduce the test results (about 10 seconds).** The data and the trained models are already in the repo,
+except XGBoost, which comes out slightly differently on each machine. `train.py --cv` trains it (and retrains
+the other two `_cv` models, which come out identical):
 
 ```bash
 python train.py --cv
-python train.py --models persistence climatology hrrr
 python evaluate.py --split test --models persistence climatology hrrr logistic_regression_cv xgboost_cv gru_cv
 ```
 
-This prints the test CSI for each model (0.222, 0.200, 0.273; HRRR 0.324).
+This prints the test CSI for each model (0.222, 0.200, 0.273; HRRR 0.324). A retrained XGBoost can differ
+slightly from 0.200 (0.234 on Linux); the other models match exactly. To skip training, drop `xgboost_cv`
+from the `evaluate.py` command.
 
 **Optional, slower:**
 
