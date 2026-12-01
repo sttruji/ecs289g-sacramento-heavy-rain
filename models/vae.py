@@ -1,22 +1,4 @@
-"""
-Supervised variational autoencoder (VAE) for both outputs: the heavy-rain event and the 24-hour rain total.
-
-A GRU reads the lag window (every chosen station's variables stacked into one
-vector per day, as in models/gru.py) into the mean and log-variance of a small
-Gaussian latent code z. Linear heavy-rain and rain-amount heads read z, so the
-latent is supervised, and an MLP decoder rebuilds `decode` from z:
-    "inputs": the lag window itself (an autoencoder)
-    "today":  the chosen stations' variables on the forecast day itself
-              (an extra forecasting task: known in training, never an input)
-
-Loss = heavy-rain BCE + rain MSE (as in models/neural.py)
-       + recon_weight (lambda) * MSE of the decoder on the observed, standardized values
-       + kl_weight (beta) * KL divergence of z from a standard normal,
-with beta ramped up from 0 over the first KL_WARMUP epochs so the heads learn
-before the KL squeezes the latent. recon_weight = 0 is a variational
-information bottleneck (Alemi et al. 2017); kl_weight = 0 is a supervised
-autoencoder. Training samples z; prediction uses the mean, so it is deterministic.
-"""
+"""Supervised VAE: a GRU encodes the lag window into latent z, feeding the heavy-rain and rain heads and a decoder."""
 
 import numpy as np
 import pandas as pd

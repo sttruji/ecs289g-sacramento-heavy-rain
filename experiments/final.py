@@ -1,19 +1,4 @@
-"""
-Steps 8-9: score the final candidate once on the test winters, next to Steve's models.
-
-Models (all trained on train, cutoff tuned on val CSI):
-    steve_lr       Steve's logistic_regression_tuned (C=1, lags=1, KSAC+KSFO daily)
-    steve_rf       Steve's random_forest_tuned (min_samples_leaf=20, lags=1, KSAC+KSFO daily)
-    improved_rf    steve_rf's settings + last-6-hour inputs + moisture flow (experiments/run.py "rf_moist")
-plus persistence and (90th percentile only) HRRR.
-
-Thresholds: p90 (the project's definition, 22.3 mm) and p75 (step 8 side check),
-both from training wet days. CSI differences carry a 90% CI from Steve's
-winter-block bootstrap (evaluate.csi_diff).
-
-Usage:
-    python experiments/final.py
-"""
+"""Score the final candidate (improved RF) once on the test winters next to Steve's models, persistence and HRRR."""
 
 import json
 import sys

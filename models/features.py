@@ -1,13 +1,4 @@
-"""
-Lag features shared by the ML models.
-
-Row D of the clean daily table is the forecast for day D, so features come only
-from the previous days D-1 ... D-lags, never from day D itself. A lag whose day
-is not in the data (early December, or after a dropped day) is NaN.
-
-Only the columns of the chosen stations are used: STATIONS (KSAC, KSFO) by
-default, or ALL_STATIONS to add the optional nearby stations.
-"""
+"""Lag features for the ML models: day D uses only days D-1 ... D-lags of the chosen stations (NaN where missing)."""
 
 import pandas as pd
 

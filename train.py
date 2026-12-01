@@ -1,26 +1,4 @@
-"""
-Train every model on the training winters and save weights, config and timings.
-
-For each model tag in MODELS this:
-    1. fits on the training winters and times it (the neural models stop
-       early on their val loss, see models/neural.py)
-    2. tunes the heavy-rain cutoff to maximize CSI on the validation winters
-       (models with a heavy-rain probability only; the plan tunes on validation only)
-    3. times prediction on the validation winters
-    4. saves weights/<tag>/: the model files plus config.json with the exact
-       hyperparameters, cutoff, data, git commit and package versions
-    5. saves results/<tag>/train.json with the training and prediction times
-
-With --grid, each model in GRIDS instead tries every combination in its grid
-(steps 1-2 per combination), keeps the one with the highest validation CSI, and
-saves it as "<tag>_tuned" with every combination's score in
-results/<tag>_tuned/grid_search.csv.
-
-Usage:
-    python train.py
-    python train.py --models logistic_regression random_forest
-    python train.py --grid
-"""
+"""Train every model (or grid-search with --grid), tune the cutoff on val CSI, and save weights, config and timings."""
 
 import argparse
 import itertools
@@ -44,10 +22,7 @@ ROOT = Path(__file__).resolve().parent
 WEIGHTS_DIR = ROOT / "weights"
 RESULTS_DIR = ROOT / "results"
 
-# Tag -> model. Add variants under new tags, e.g.
-#     "random_forest_leaf10": lambda: RandomForest(min_samples_leaf=10),
-# The ML models use KSAC + KSFO by default; the _all_stations variants add the
-# optional nearby stations (not grid-searched: they look good on val but not test).
+# Tag -> model; ML models use KSAC + KSFO, and _all_stations variants add the optional nearby stations.
 MODELS = {
     "persistence": Persistence,
     "climatology": Climatology,
@@ -101,12 +76,7 @@ def hyperparameters(model) -> dict:
 
 
 def tune_cutoff(model, val: pd.DataFrame) -> float:
-    """Probability cutoff with the highest validation CSI (lowest cutoff on ties).
-
-    Cutoffs sit halfway between neighbouring validation probabilities, so float
-    noise in a repeated prediction (parallel random forests) cannot move a day
-    across the cutoff.
-    """
+    """Probability cutoff with the highest validation CSI, tried halfway between neighbouring probabilities."""
     proba = model.predict_proba(val)
     values = np.unique(proba.dropna())
     candidates = np.append(0.0, (values[:-1] + values[1:]) / 2)

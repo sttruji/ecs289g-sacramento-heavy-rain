@@ -1,36 +1,4 @@
-"""
-Build the clean daily table and the train/val/test split from data/raw_data/.
-
-One row per Dec-Feb day (Pacific Standard Time, midnight to midnight) with daily
-values for each station in STATIONS:
-    {ICAO}_prcp          24-hour rain total (mm), trace counted as 0
-    {ICAO}_pres          mean sea-level pressure (hPa)
-    {ICAO}_pres_change   last minus first pressure reading of the day (hPa)
-    {ICAO}_pres_range    highest minus lowest pressure reading of the day (hPa)
-    {ICAO}_dwpt          mean dew point (degC)
-    {ICAO}_temp          mean temperature (degC)
-    {ICAO}_temp_range    highest minus lowest temperature of the day (degC)
-    {ICAO}_wind_speed    mean wind speed, calm counted as 0 (km/h)
-    {ICAO}_wind_u/v      mean wind vector, toward east/north (km/h)
-plus heavy_rain: 1 if the target station's rain total is at or above the
-training-period 90th percentile of wet-day totals.
-
-A station-day counts only if every variable has at least MIN_HOURS of 24 hourly
-readings, and a day is dropped if any station in STATIONS fails. Stations in
-OPTIONAL_STATIONS never drop a day; their columns are blank on days they fail.
-Winters left with fewer
-than MIN_WINTER_DAYS days are dropped. Whole winters are then split
-chronologically 70/15/15, so the split is deterministic with no random seed.
-
-Outputs:
-    data/clean_daily.csv       all days, with a split column
-    data/train_data/train.csv
-    data/train_data/val.csv
-    data/test_data/test.csv
-
-Usage:
-    python scripts/data_preprocess.py
-"""
+"""Build the clean daily Dec-Feb table (complete station-days only) and the chronological 70/15/15 winter split."""
 
 from pathlib import Path
 
@@ -40,13 +8,11 @@ import pandas as pd
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 RAW_DIR = DATA_DIR / "raw_data"
 
-# Regions of interest: Sacramento (target) and the upwind coast. KSMF and KOAK
-# have almost no hourly rainfall before 2004; adding them drops ~30 winters.
+# Sacramento (target) and the upwind coast; KSMF and KOAK lack hourly rain before 2004.
 STATIONS = ["KSAC", "KSFO"]
 TARGET = "KSAC"
 
-# Nearby stations that add columns but never drop a day: their values are blank
-# on days they are not complete (e.g. KSJC before 2004). KEKA has no complete days.
+# Nearby stations that add columns but never drop a day (blank when incomplete); KEKA has no complete days.
 OPTIONAL_STATIONS = ["KSCK", "KSMX", "KSJC"]
 
 MIN_HOURS = 20
@@ -55,8 +21,7 @@ WET_DAY_MM = 1.0
 HEAVY_PERCENTILE = 90
 SPLIT = {"train": 0.70, "val": 0.15, "test": 0.15}
 
-# Raw stamps are UTC and rainfall is for the hour ending at the stamp, so
-# shifting by 9 h groups hours into PST (UTC-8) midnight-to-midnight days.
+# Stamps are UTC and mark the end of each hour, so a 9 h shift gives PST midnight-to-midnight days.
 # TODO: confirm the day window with the meteorology lead.
 DAY_SHIFT = pd.Timedelta(hours=9)
 

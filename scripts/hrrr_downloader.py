@@ -1,18 +1,4 @@
-"""
-Download HRRR 24-hour rain forecasts for Sacramento Executive (KSAC).
-
-For each Dec-Feb day D (Pacific Standard Time midnight to midnight, i.e. 08 UTC
-to 08 UTC) this takes the 06 UTC HRRR run on D, issued just before the day
-starts, and computes the forecast total APCP(0-26 h) - APCP(0-2 h) at the grid
-point nearest KSAC. 26-hour forecasts only exist since HRRRv3 (July 2018), so
-the first winter is 2018. Writes data/hrrr_daily.csv.
-
-Fetches two ~1 MB GRIB2 fields per day from NOAA's AWS archive via Herbie.
-
-Usage:
-    python scripts/hrrr_downloader.py
-    python scripts/hrrr_downloader.py --start-year 2019 --end-year 2019
-"""
+"""Download HRRR 06 UTC 24-hour rain forecasts at KSAC for each Dec-Feb day (2018 on) to data/hrrr_daily.csv."""
 
 import argparse
 import tempfile

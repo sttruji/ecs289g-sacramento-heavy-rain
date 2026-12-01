@@ -1,21 +1,4 @@
-"""
-Score saved models on the validation or test winters.
-
-Shared metrics (the plan's evaluate()):
-    CSI, precision, hit rate   heavy-rain event, on the days the model has a forecast
-    MAE                        24-hour rain total (mm), only for models that forecast amounts
-    CSI diff vs persistence    on days both have a forecast, with a 90% CI from a
-                               paired block bootstrap that resamples whole winters
-
-Writes results/<tag>/metrics_<split>.json for every model saved in weights/.
-Use val while developing and run test only for the final numbers; the plan
-keeps the test winters untouched until then.
-
-Usage:
-    python evaluate.py
-    python evaluate.py --split test
-    python evaluate.py --models logistic_regression random_forest
-"""
+"""Score saved models on val or test winters (CSI, precision, hit rate, MAE, CSI diff vs persistence) into results/."""
 
 import argparse
 import json

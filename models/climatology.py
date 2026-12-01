@@ -1,17 +1,4 @@
-"""
-Climatology baseline: forecast what is typical for this point in the winter.
-
-fit() learns, from the training winters, the average 24-hour rain total and the
-heavy-rain frequency for each day of the season (days since Dec 1), smoothed
-with a centered WINDOW_DAYS rolling mean. predict() returns the average rain,
-predict_proba() the heavy-rain frequency, and predict_heavy() flags days whose
-frequency is at or above the cutoff. By default the cutoff is the overall
-training heavy-day rate, so it flags the part of the season where heavy rain is
-more common than average.
-
-Expects the clean daily table indexed by date, e.g.
-    df = pd.read_csv("data/train_data/train.csv", parse_dates=["date"], index_col="date")
-"""
+"""Climatology baseline: per-season-day mean rain and heavy-rain frequency from training winters, smoothed."""
 
 import json
 from pathlib import Path

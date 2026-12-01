@@ -1,26 +1,4 @@
-"""
-Attribution for the main model (improved RF: Steve's RF + last-6-hour inputs + moisture flow).
-
-Uses the 41 train + val winters only (the test winters stay untouched), with
-7-fold cross-validation by blocks of whole winters, so every day gets an
-out-of-fold forecast and the analysis sees 94 heavy days instead of 22.
-
-Input groups (32 inputs, all from day D-1):
-    process   pressure / moisture / wind / rain / temperature
-    station   KSAC / KSFO
-    timing    daily averages / evening (last 6 h)
-
-1. Shuffle test (grouped permutation importance): shuffle a group's columns
-   together on held-out days and measure the rise in Brier score.
-2. Remove test (ablation): retrain without the group and measure the rise.
-Both are reported as a share of the model's skill (climatology Brier minus
-model Brier), with 90% CIs from bootstrapping whole winters.
-3. Direction (SHAP, TreeExplainer): for each input, the Spearman correlation
-between its value and its SHAP value (sign = direction of effect).
-
-Usage:
-    python experiments/attribution.py
-"""
+"""Attribution for the improved RF: grouped shuffle and removal tests plus SHAP directions, with winter-block CV."""
 import sys
 from pathlib import Path
 

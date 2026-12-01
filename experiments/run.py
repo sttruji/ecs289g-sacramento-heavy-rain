@@ -1,20 +1,4 @@
-"""
-Model-improvement experiments: one change at a time, scored on the validation winters.
-
-Every experiment is a named feature set (FEATURE_SETS) fed to the same two
-models as Steve's tuned versions: logistic regression (C=1, lags=1, median
-impute + standardize) and random forest (500 trees, min_samples_leaf=20). The
-heavy-rain cutoff is tuned on val CSI exactly as in train.py. All features
-come from day D-1 only.
-
-Scores (val): Brier, log-loss, ROC-AUC, PR-AUC, CSI at the tuned cutoff, and
-hits split into storm first days (KSAC < 1 mm the day before) and continuing
-storm days. The test winters are only scored with --split test (step 9).
-
-Usage:
-    python experiments/run.py base eod rf_moist
-    python experiments/final.py              (final test scoring)
-"""
+"""Model-improvement experiments: each feature set fed to LR and RF, scored on the validation winters."""
 
 import argparse
 import json

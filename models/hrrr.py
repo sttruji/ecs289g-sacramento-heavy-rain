@@ -1,16 +1,4 @@
-"""
-HRRR reference: NOAA's operational 3 km forecast model, run by NOAA, not trained here.
-
-predict() looks up the 24-hour KSAC rain forecast in data/hrrr_daily.csv (built
-by scripts/hrrr_downloader.py from the 06 UTC run issued just before each
-Pacific day). predict_heavy() flags days whose forecast reaches the heavy-rain
-threshold, which fit() recomputes from the training winters exactly as
-data_preprocess.py does. Days without an HRRR forecast (winters before 2018)
-get NaN.
-
-Expects the clean daily table indexed by date, e.g.
-    df = pd.read_csv("data/train_data/train.csv", parse_dates=["date"], index_col="date")
-"""
+"""HRRR reference: NOAA's 3 km forecast read from data/hrrr_daily.csv, thresholded for heavy rain (NaN before 2018)."""
 
 import json
 from pathlib import Path

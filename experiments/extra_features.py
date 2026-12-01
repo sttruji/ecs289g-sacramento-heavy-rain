@@ -1,25 +1,4 @@
-"""
-Extra daily features from the hourly data, for the model-improvement experiments.
-
-One row per PST day (same day window as scripts/data_preprocess.py). The values
-describe day D itself; experiments/run.py lags them by one day, so the forecast
-for day D only sees day D-1.
-
-Per station (columns prefixed with the ICAO code):
-    eod_pres_change   pressure change over the last 6 hours of the day (hPa)
-    eod_wind_u/v      mean wind vector over the last 6 hours (km/h, toward east/north)
-    eod_prcp          rain over the last 6 hours (mm)
-    eod_dwpt          mean dew point over the last 6 hours (degC)
-    eod_q             mean specific humidity over the last 6 hours (g/kg), from dew point and pressure
-    eod_moist_flow    eod_q times the wind component blowing toward the north-east
-                      (i.e. from the south-west), a rough stand-in for moisture flow
-
-"Last 6 hours" = the six hourly readings ending 19:00 ... 24:00 PST. A value
-is blank if fewer than EOD_MIN_HOURS of those readings exist.
-
-Usage:
-    python experiments/extra_features.py      -> data/extra_features.csv
-"""
+"""Extra daily features from the last 6 hours of each PST day (pressure, wind, rain, moisture flow) per station."""
 
 import sys
 from pathlib import Path

@@ -1,15 +1,4 @@
-"""
-Report data coverage and the plan's heavy-rain risk check.
-
-Reads data/raw_data/ (run dataset_downloader.py first) and prints:
-    1. Hourly coverage per station: % of Dec-Feb hours with each plan variable
-    2. Usable days per station under the preprocessing completeness rule
-    3. The clean table and its chronological split (data_preprocess.py settings)
-    4. Risk check: heavy-rain days per winter at the 90th and 75th percentiles
-
-Usage:
-    python scripts/data_report.py
-"""
+"""Report hourly coverage, usable days, the clean split, and heavy-rain days per winter from data/raw_data/."""
 
 from datetime import datetime
 
